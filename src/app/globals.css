@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   ENTERPRISE DESIGN SYSTEM - GIA DỤNG VIỆT NAM (RETAIL STANDARD)
+   Phong cách chuẩn e-Commerce công nghiệp (CellphoneS / Điện Máy Xanh / Tiki / Apple)
+   ========================================================================== */
+
+@layer base {
+  :root {
+    --brand-primary: #d70018; /* Đỏ bán lẻ chuẩn thương mại điện tử Việt Nam */
+    --brand-primary-hover: #b30014;
+    --brand-secondary: #00483d;
+    --navy-header: #101828;
+    --navy-sub: #1e293b;
+    --surface-bg: #f4f6f8;
+    --border-subtle: #e2e8f0;
+  }
+
+  body {
+    background-color: #f4f6f8;
+    color: #1e293b;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Scrollbar công nghiệp gọn gàng */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Tiện ích text line clamp */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Card chuẩn e-Commerce thực chiến */
+.retail-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.retail-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+  transform: translateY(-2px);
+}
+
+/* Badge bán lẻ chuẩn thị trường */
+.badge-installment {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.badge-discount {
+  background: #ea580c;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.badge-official {
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Progress bar cho flash sale */
+.flash-progress {
+  background: #fee2e2;
+  border-radius: 9999px;
+  position: relative;
+  overflow: hidden;
+  height: 14px;
+}
+
+.flash-progress-bar {
+  background: linear-gradient(90deg, #ea580c, #dc2626);
+  height: 100%;
+  border-radius: 9999px;
+}

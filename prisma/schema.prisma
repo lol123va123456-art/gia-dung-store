@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id         String     @id @default(cuid())
+  phone      String     @unique
+  name       String
+  email      String?
+  address    String?
+  role       String     @default("customer")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  orders     Order[]
+  warranties Warranty[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String?
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Product {
+  id             Int         @id @default(autoincrement())
+  slug           String      @unique
+  model          String      @unique
+  name           String
+  brand          String
+  price          Int
+  oldPrice       Int
+  discount       Int         @default(0)
+  stock          Int         @default(20)
+  soldCount      Int         @default(0)
+  stars          Float       @default(4.8)
+  reviews        Int         @default(0)
+  image          String
+  description    String
+  tags           String
+  power          String
+  capacity       String
+  noise          String
+  material       String
+  inverter       Boolean     @default(false)
+  warrantyMonths Int         @default(24)
+  isFlashSale    Boolean     @default(false)
+  isFeatured     Boolean     @default(true)
+  isActive       Boolean     @default(true)
+  categoryId     String
+  category       Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  orderItems     OrderItem[]
+  warranties     Warranty[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderCode     String      @unique
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName  String
+  customerPhone String
+  customerEmail String?
+  shippingAddr  String
+  city          String
+  district      String
+  note          String?
+  paymentMethod String      @default("VIETQR")
+  paymentStatus String      @default("PENDING")
+  orderStatus   String      @default("PENDING")
+  subtotal      Int
+  shippingFee   Int         @default(0)
+  totalAmount   Int
+  vietqrRef     String
+  items         OrderItem[]
+  warranties    Warranty[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      Int
+  product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productName    String
+  productModel   String
+  productBrand   String
+  productImage   String
+  unitPrice      Int
+  quantity       Int
+  warrantyMonths Int     @default(24)
+}
+
+model Warranty {
+  id             String          @id @default(cuid())
+  serialNumber   String          @unique
+  warrantyCode   String          @unique
+  orderId        String?
+  order          Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  productId      Int
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  userId         String?
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  productName    String
+  productModel   String
+  customerName   String
+  customerPhone  String
+  activatedAt    DateTime        @default(now())
+  expiresAt      DateTime
+  durationMonths Int             @default(24)
+  status         String          @default("ACTIVE")
+  claims         WarrantyClaim[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model WarrantyClaim {
+  id             String   @id @default(cuid())
+  claimCode      String   @unique
+  warrantyId     String
+  warranty       Warranty @relation(fields: [warrantyId], references: [id], onDelete: Cascade)
+  customerPhone  String
+  issueDesc      String
+  status         String   @default("PENDING")
+  technicianNote String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
