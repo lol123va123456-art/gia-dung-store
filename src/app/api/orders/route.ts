@@ -189,6 +189,21 @@ export async function POST(request: Request) {
             soldCount: { increment: requestedQty },
           },
         });
+
+        await tx.inventoryLog.create({
+          data: {
+            logCode: `KHO-ORD-${crypto.randomInt(1000, 9999)}-${product.id}`,
+            productId: product.id,
+            sku: product.sku,
+            productName: product.name,
+            type: "ORDER",
+            quantityChange: -requestedQty,
+            stockBefore: product.stock,
+            stockAfter: product.stock - requestedQty,
+            note: `Xuất kho theo đơn hàng của khách ${customerPhone}`,
+            actorPhone: customerPhone,
+          },
+        });
       }
 
       const shippingFee = subtotal >= 500000 || district.includes("Quận 1") ? 0 : 25000;

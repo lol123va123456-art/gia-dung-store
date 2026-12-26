@@ -31,9 +31,10 @@ model Category {
 }
 
 model Product {
-  id             Int         @id @default(autoincrement())
-  slug           String      @unique
-  model          String      @unique
+  id             Int            @id @default(autoincrement())
+  sku            String         @unique
+  slug           String         @unique
+  model          String         @unique
   name           String
   brand          String
   price          Int
@@ -59,8 +60,9 @@ model Product {
   category       Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   orderItems     OrderItem[]
   warranties     Warranty[]
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  inventoryLogs  InventoryLog[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 }
 
 model Order {
@@ -137,4 +139,20 @@ model WarrantyClaim {
   technicianNote String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+model InventoryLog {
+  id             String   @id @default(cuid())
+  logCode        String   @unique
+  productId      Int
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku            String
+  productName    String
+  type           String
+  quantityChange Int
+  stockBefore    Int
+  stockAfter     Int
+  note           String?
+  actorPhone     String?
+  createdAt      DateTime @default(now())
 }

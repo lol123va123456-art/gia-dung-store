@@ -20,6 +20,7 @@ export interface CategoryDTO {
 
 export interface ProductDTO {
   id: number;
+  sku: string;
   slug: string;
   model: string;
   name: string;
@@ -76,6 +77,21 @@ export interface WarrantyClaimDTO {
     productName: string;
     customerName: string;
   };
+}
+
+export interface InventoryLogDTO {
+  id: string;
+  logCode: string;
+  productId: number;
+  sku: string;
+  productName: string;
+  type: string;
+  quantityChange: number;
+  stockBefore: number;
+  stockAfter: number;
+  note?: string | null;
+  actorPhone?: string | null;
+  createdAt: string;
 }
 
 export interface WarrantyDTO {

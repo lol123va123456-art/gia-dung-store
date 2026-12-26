@@ -13,12 +13,14 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Warehouse,
 } from "lucide-react";
 import type { SessionUser } from "@/src/lib/types";
 
 const ADMIN_NAV = [
   { href: "/admin", label: "Tổng quan hệ thống", icon: BarChart3 },
   { href: "/admin/quan-ly-san-pham", label: "Quản lý Sản phẩm", icon: Package },
+  { href: "/admin/quan-ly-kho", label: "Quản lý Kho hàng", icon: Warehouse },
   { href: "/admin/quan-ly-don-hang", label: "Quản lý Đơn hàng", icon: ShoppingBag },
   { href: "/admin/quan-ly-bao-hanh", label: "Quản lý Bảo hành", icon: ShieldCheck },
 ];

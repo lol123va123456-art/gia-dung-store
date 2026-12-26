@@ -13,7 +13,23 @@ import {
 } from "@/src/components/ProductUtilitiesModals";
 import type { ProductDTO } from "@/src/lib/types";
 
-const BRANDS = ["all", "Philips", "Ecovacs", "Xiaomi", "Sunhouse", "Kangaroo", "LG", "BlueStone", "Tefal"];
+const BRANDS = [
+  "all",
+  "Philips",
+  "Ecovacs",
+  "Roborock",
+  "Xiaomi",
+  "Lock&Lock",
+  "Sunhouse",
+  "Kangaroo",
+  "Karofi",
+  "Sharp",
+  "Toshiba",
+  "LG",
+  "Electrolux",
+  "BlueStone",
+  "Tefal",
+];
 
 function CatalogInner({ initialCat, initialQ }: { initialCat: string; initialQ: string }) {
   const [products, setProducts] = useState<ProductDTO[]>([]);
@@ -55,6 +71,7 @@ function CatalogInner({ initialCat, initialQ }: { initialCat: string; initialQ: 
         const q = searchQuery.toLowerCase().trim();
         const matchSearch =
           !q ||
+          p.sku.toLowerCase().includes(q) ||
           p.name.toLowerCase().includes(q) ||
           p.brand.toLowerCase().includes(q) ||
           p.model.toLowerCase().includes(q);

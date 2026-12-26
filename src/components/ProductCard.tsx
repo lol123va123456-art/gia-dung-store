@@ -74,9 +74,10 @@ export default function ProductCard({
         </Link>
 
         <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mb-1">
-          <span className="bg-slate-100 px-1.5 py-0.5 rounded font-mono">{product.model}</span>
-          <span>·</span>
-          <span className="truncate">{product.specs.power}</span>
+          <span className="bg-rose-50 text-[#d70018] border border-rose-200 px-1.5 py-0.5 rounded font-mono font-bold">
+            {product.sku}
+          </span>
+          <span className="bg-slate-100 px-1.5 py-0.5 rounded font-mono truncate">{product.model}</span>
         </div>
 
         <Link href={`/sanpham/${product.id}`}>

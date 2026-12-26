@@ -46,6 +46,7 @@ export async function GET(request: Request) {
     if (q) {
       serialized = serialized.filter(
         (p) =>
+          p.sku.toLowerCase().includes(q) ||
           p.name.toLowerCase().includes(q) ||
           p.brand.toLowerCase().includes(q) ||
           p.model.toLowerCase().includes(q) ||
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json().catch(() => ({}))) as {
+      sku?: string;
       name?: string;
       model?: string;
       brand?: string;
@@ -143,37 +145,79 @@ export async function POST(request: Request) {
 
     const baseSlug = makeSlug(name) || makeSlug(model);
     const uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
+    const prefixMap: Record<string, string> = {
+      noichien: "NC",
+      robot: "RB",
+      bep: "BP",
+      loc: "LC",
+      giat: "GS",
+    };
+    const catCode = prefixMap[categorySlug] || "SP";
+    const rawSku = body.sku?.trim().toUpperCase();
+    const sku = rawSku || `GDV-${catCode}-${Date.now().toString().slice(-4)}`;
 
-    const created = await prisma.product.create({
-      data: {
-        slug: uniqueSlug,
-        model,
-        name,
-        brand,
-        price: Math.round(price),
-        oldPrice: Math.round(oldPrice),
-        discount,
-        stock: Math.max(0, Number(body.stock ?? 20)),
-        soldCount: 0,
-        stars: 4.9,
-        reviews: 1,
-        image: body.image?.trim() || "/products/hd9252-90.jpg",
-        description:
-          body.description?.trim() ||
-          `${name} chính hãng ${brand}, bảo hành điện tử ${Number(body.warrantyMonths || 24)} tháng toàn quốc.`,
-        tags: JSON.stringify(body.tags?.length ? body.tags : ["Chính hãng", "Trả góp 0%"]),
-        power: body.power?.trim() || "1200W",
-        capacity: body.capacity?.trim() || "Tiêu chuẩn gia đình",
-        noise: body.noise?.trim() || "55 dB",
-        material: body.material?.trim() || "Vật liệu cao cấp an toàn",
-        inverter: Boolean(body.inverter),
-        warrantyMonths: Math.max(6, Number(body.warrantyMonths || 24)),
-        isFlashSale: Boolean(body.isFlashSale),
-        isFeatured: true,
-        isActive: true,
-        categoryId: category.id,
-      },
-      include: { category: true },
+    const existingSku = await prisma.product.findUnique({ where: { sku } });
+    if (existingSku) {
+      return NextResponse.json(
+        { success: false, message: `Mã SKU "${sku}" đã tồn tại trong kho.` },
+        { status: 409 }
+      );
+    }
+
+    const initialStock = Math.max(0, Number(body.stock ?? 20));
+
+    const created = await prisma.$transaction(async (tx) => {
+      const prod = await tx.product.create({
+        data: {
+          sku,
+          slug: uniqueSlug,
+          model,
+          name,
+          brand,
+          price: Math.round(price),
+          oldPrice: Math.round(oldPrice),
+          discount,
+          stock: initialStock,
+          soldCount: 0,
+          stars: 4.9,
+          reviews: 1,
+          image: body.image?.trim() || "/products/hd9252-90.jpg",
+          description:
+            body.description?.trim() ||
+            `${name} chính hãng ${brand}, bảo hành điện tử ${Number(body.warrantyMonths || 24)} tháng toàn quốc.`,
+          tags: JSON.stringify(body.tags?.length ? body.tags : ["Chính hãng", "Trả góp 0%"]),
+          power: body.power?.trim() || "1200W",
+          capacity: body.capacity?.trim() || "Tiêu chuẩn gia đình",
+          noise: body.noise?.trim() || "55 dB",
+          material: body.material?.trim() || "Vật liệu cao cấp an toàn",
+          inverter: Boolean(body.inverter),
+          warrantyMonths: Math.max(6, Number(body.warrantyMonths || 24)),
+          isFlashSale: Boolean(body.isFlashSale),
+          isFeatured: true,
+          isActive: true,
+          categoryId: category.id,
+        },
+        include: { category: true },
+      });
+
+      if (initialStock > 0) {
+        await tx.inventoryLog.create({
+          data: {
+            logCode: `KHO-NEW-${Date.now().toString().slice(-6)}`,
+            productId: prod.id,
+            sku: prod.sku,
+            productName: prod.name,
+            type: "IMPORT",
+            quantityChange: initialStock,
+            stockBefore: 0,
+            stockAfter: initialStock,
+            note: "Nhập kho khi thêm sản phẩm mới",
+            actorPhone: adminCheck.user.phone,
+          },
+        });
+      }
+
+      return prod;
     });
 
     return NextResponse.json(

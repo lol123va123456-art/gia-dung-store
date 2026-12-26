@@ -138,6 +138,9 @@ export default function ProductDetailPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2 mb-2 text-xs">
                     <span className="badge-official">{product.brand}</span>
+                    <span className="bg-rose-50 text-[#d70018] border border-rose-200 px-2 py-0.5 rounded font-mono text-[11px] font-bold">
+                      Mã SP: {product.sku}
+                    </span>
                     <span className="bg-slate-100 px-2 py-0.5 rounded font-mono text-[11px] text-slate-700">
                       Model: {product.model}
                     </span>

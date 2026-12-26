@@ -172,6 +172,7 @@ export default function AdminProductsPage() {
                       </div>
                     </td>
                     <td className="py-3 px-4">
+                      <div className="font-mono font-bold text-[#d70018] text-[11px]">{p.sku}</div>
                       <div className="font-mono font-bold text-slate-700">{p.model}</div>
                       <div className="text-[10px] text-slate-400">{p.brand}</div>
                     </td>

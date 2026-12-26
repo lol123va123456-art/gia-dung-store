@@ -1,5 +1,5 @@
-import type { Category, Order, OrderItem, Product, Warranty, WarrantyClaim } from "@prisma/client";
-import type { CategoryDTO, OrderDTO, ProductDTO, WarrantyClaimDTO, WarrantyDTO } from "./types";
+import type { Category, InventoryLog, Order, OrderItem, Product, Warranty, WarrantyClaim } from "@prisma/client";
+import type { CategoryDTO, InventoryLogDTO, OrderDTO, ProductDTO, WarrantyClaimDTO, WarrantyDTO } from "./types";
 
 export function serializeCategory(cat: Category & { _count?: { products: number } }): CategoryDTO {
   return {
@@ -27,6 +27,7 @@ export function serializeProduct(
 
   return {
     id: product.id,
+    sku: product.sku,
     slug: product.slug,
     model: product.model,
     name: product.name,
@@ -114,6 +115,23 @@ export function serializeWarranty(
     status: computedStatus,
     daysRemaining,
     claims: w.claims ? w.claims.map((c) => serializeWarrantyClaim(c)) : undefined,
+  };
+}
+
+export function serializeInventoryLog(log: InventoryLog): InventoryLogDTO {
+  return {
+    id: log.id,
+    logCode: log.logCode,
+    productId: log.productId,
+    sku: log.sku,
+    productName: log.productName,
+    type: log.type,
+    quantityChange: log.quantityChange,
+    stockBefore: log.stockBefore,
+    stockAfter: log.stockAfter,
+    note: log.note,
+    actorPhone: log.actorPhone,
+    createdAt: log.createdAt.toISOString(),
   };
 }
 
