@@ -7,15 +7,17 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Eye,
+  EyeOff,
   KeyRound,
   Loader2,
+  Lock,
+  LogIn,
   LogOut,
-  MessageSquareText,
   Phone,
-  RefreshCw,
   ShieldCheck,
-  Smartphone,
   User,
+  UserPlus,
 } from "lucide-react";
 
 interface SessionUser {
@@ -23,13 +25,6 @@ interface SessionUser {
   name: string;
   role: "customer" | "admin";
   verifiedAt: string;
-}
-
-interface ProviderSummary {
-  provider: string;
-  isRealDelivery: boolean;
-  label: string;
-  description: string;
 }
 
 function normalizeClientPhone(raw: string): string {
@@ -56,139 +51,127 @@ function getSafeRedirectTarget(): string {
   return "/";
 }
 
-export default function OtpLoginPage() {
+export default function AccountAuthPage() {
   const router = useRouter();
 
-  const [step, setStep] = useState<"PHONE" | "OTP">("PHONE");
+  const [mode, setMode] = useState<"LOGIN" | "REGISTER">("LOGIN");
   const [phoneInput, setPhoneInput] = useState("");
-  const [normalizedPhone, setNormalizedPhone] = useState("");
   const [nameInput, setNameInput] = useState("");
-  const [otp, setOtp] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
-  const [providerInfo, setProviderInfo] = useState<ProviderSummary | null>(null);
-
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [demoOtp, setDemoOtp] = useState<string | null>(null);
-  const [countdown, setCountdown] = useState(0);
-  const [redirectTo, setRedirectTo] = useState("/");
+  const [redirectTo] = useState("/");
 
   useEffect(() => {
-    const safeNext = getSafeRedirectTarget();
     fetch("/api/auth/session", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        setRedirectTo(safeNext);
         if (data?.authenticated && data?.user) {
           setCurrentUser(data.user);
         }
-        if (data?.smsProvider) {
-          setProviderInfo(data.smsProvider);
-        }
       })
-      .catch(() => {
-        // Bỏ qua lỗi mạng khi kiểm tra session ban đầu
-      })
+      .catch(() => {})
       .finally(() => setCheckingSession(false));
   }, []);
 
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const timer = setInterval(() => {
-      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [countdown]);
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
 
-  const requestOtp = async (targetPhone: string) => {
-    const clean = normalizeClientPhone(targetPhone);
-    if (!isValidVnPhoneClient(clean)) {
-      setError("Số điện thoại chưa đúng định dạng di động Việt Nam (VD: 0982175968 hoặc +84982175968).");
+    if (!isValidVnPhoneClient(phoneInput)) {
+      setError("Số điện thoại chưa đúng định dạng di động Việt Nam (VD: 0982175968).");
+      return;
+    }
+    if (!passwordInput) {
+      setError("Vui lòng nhập mật khẩu.");
       return;
     }
 
     setLoading(true);
-    setError(null);
-    setSuccessMsg(null);
-
     try {
-      const res = await fetch("/api/auth/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: clean }),
-      });
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        if (typeof data.waitSeconds === "number" && data.waitSeconds > 0) {
-          setCountdown(data.waitSeconds);
-          setNormalizedPhone(clean);
-          setStep("OTP");
-        }
-        setError(data.message || "Không thể gửi mã OTP. Vui lòng thử lại.");
-        return;
-      }
-
-      setNormalizedPhone(data.phone || clean);
-      setStep("OTP");
-      setOtp("");
-      setCountdown(data.cooldownSeconds || 60);
-      setDemoOtp(data.demoOtp || null);
-      setSuccessMsg(data.message);
-    } catch {
-      setError("Mất kết nối máy chủ khi gửi mã OTP. Vui lòng thử lại.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSendSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await requestOtp(phoneInput);
-  };
-
-  const handleVerifySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanOtp = otp.replace(/\D/g, "");
-    if (cleanOtp.length !== 6) {
-      setError("Vui lòng nhập đủ 6 chữ số OTP.");
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setSuccessMsg(null);
-
-    try {
-      const res = await fetch("/api/auth/verify-otp", {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phone: normalizedPhone,
-          otp: cleanOtp,
-          name: nameInput.trim() || undefined,
+          phone: normalizeClientPhone(phoneInput),
+          password: passwordInput,
         }),
       });
       const data = await res.json();
-
       if (!res.ok || !data.success) {
-        setError(data.message || "Mã OTP không đúng hoặc đã hết hạn.");
+        setError(data.message || "Đăng nhập thất bại.");
         return;
       }
 
       setCurrentUser(data.user);
       setSuccessMsg(data.message || "Đăng nhập thành công!");
-      setDemoOtp(null);
-
       setTimeout(() => {
-        router.push(redirectTo);
+        const dest = getSafeRedirectTarget();
+        router.push(dest);
         router.refresh();
-      }, 900);
+      }, 600);
     } catch {
-      setError("Không thể kết nối máy chủ để xác thực OTP.");
+      setError("Không thể kết nối máy chủ. Vui lòng thử lại.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
+
+    if (nameInput.trim().length < 2) {
+      setError("Vui lòng nhập họ và tên (tối thiểu 2 ký tự).");
+      return;
+    }
+    if (!isValidVnPhoneClient(phoneInput)) {
+      setError("Số điện thoại chưa đúng định dạng di động Việt Nam (VD: 0982175968).");
+      return;
+    }
+    if (passwordInput.length < 6) {
+      setError("Mật khẩu phải có ít nhất 6 ký tự.");
+      return;
+    }
+    if (passwordInput !== confirmPasswordInput) {
+      setError("Mật khẩu xác nhận không khớp.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: normalizeClientPhone(phoneInput),
+          name: nameInput.trim(),
+          password: passwordInput,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.message || "Đăng ký tài khoản thất bại.");
+        return;
+      }
+
+      setCurrentUser(data.user);
+      setSuccessMsg(data.message || "Đăng ký tài khoản thành công!");
+      setTimeout(() => {
+        const dest = getSafeRedirectTarget();
+        router.push(dest);
+        router.refresh();
+      }, 600);
+    } catch {
+      setError("Không thể kết nối máy chủ. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -199,201 +182,312 @@ export default function OtpLoginPage() {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
       setCurrentUser(null);
-      setStep("PHONE");
-      setOtp("");
-      setSuccessMsg("Đã đăng xuất khỏi phiên hiện tại.");
+      setSuccessMsg("Đã đăng xuất khỏi tài khoản.");
+      router.refresh();
     } finally {
       setLoading(false);
     }
   };
 
+  const fillDemoAdmin = () => {
+    setMode("LOGIN");
+    setPhoneInput("0982175968");
+    setPasswordInput("Admin@123");
+    setError(null);
+  };
+
   return (
-    <div className="min-h-screen bg-[#f4f6f8] text-[#1e293b] flex flex-col">
-      {/* Header gọn đồng bộ với hệ thống */}
-      <header className="bg-[#101828] text-white border-b border-slate-800">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded bg-[#d70018] flex items-center justify-center text-white font-black text-sm">
+    <div className="min-h-screen bg-[#f4f6f8] flex flex-col">
+      <header className="bg-white border-b border-slate-200 px-4 py-3">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded bg-[#d70018] text-white font-black flex items-center justify-center text-sm">
               GD
             </div>
             <div>
-              <div className="text-sm font-black tracking-tight">
-                dogiadungdepnhat<span className="text-[#d70018]">.com</span>
+              <div className="font-black text-slate-900 text-sm leading-none">
+                GiaDung<span className="text-[#d70018]">Viet.vn</span>
               </div>
-              <div className="text-[10px] text-slate-400">Đăng nhập & Kích hoạt Bảo hành Điện tử</div>
+              <div className="text-[10px] text-slate-500">Tài khoản khách hàng &amp; Quản trị viên</div>
             </div>
           </Link>
 
           <Link
             href="/"
-            className="text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-1.5 transition"
+            className="text-xs font-semibold text-slate-600 hover:text-[#d70018] flex items-center gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Quay lại cửa hàng
+            <span>Quay lại cửa hàng</span>
           </Link>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center p-4 py-10">
-        <div className="w-full max-w-md space-y-4">
-          {/* Trạng thái cổng SMS hiện tại */}
-          {providerInfo && (
-            <div
-              className={`rounded-lg border px-3.5 py-2.5 text-xs flex items-start gap-2.5 ${
-                providerInfo.isRealDelivery
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                  : "bg-amber-50 border-amber-200 text-amber-900"
-              }`}
-            >
-              <MessageSquareText className="w-4 h-4 shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold">{providerInfo.label}</div>
-                <div className="text-[11px] opacity-85 mt-0.5">{providerInfo.description}</div>
-              </div>
+      <main className="flex-1 flex items-center justify-center p-4 py-8">
+        <div className="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-[#d70018] text-white p-5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-white/90 mb-1">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Hệ thống tài khoản GiaDungViet.vn</span>
             </div>
-          )}
+            <h1 className="text-xl font-black">
+              {currentUser
+                ? "Thông tin tài khoản"
+                : mode === "LOGIN"
+                ? "Đăng nhập tài khoản"
+                : "Đăng ký tài khoản mới"}
+            </h1>
+            <p className="text-xs text-white/85 mt-1">
+              {currentUser
+                ? "Bạn đang đăng nhập trên hệ thống."
+                : "Sử dụng Số điện thoại và Mật khẩu để mua sắm, theo dõi đơn hàng & bảo hành."}
+            </p>
+          </div>
 
-          {/* Thẻ chính */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <div className="p-5 sm:p-6 space-y-4">
             {checkingSession ? (
-              <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-500 text-xs">
+              <div className="py-10 flex flex-col items-center gap-2 text-xs text-slate-500">
                 <Loader2 className="w-6 h-6 animate-spin text-[#d70018]" />
                 <span>Đang kiểm tra phiên đăng nhập...</span>
               </div>
             ) : currentUser ? (
-              <div className="space-y-5 text-center">
-                <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-7 h-7" />
-                </div>
-                <div>
-                  <span className="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {currentUser.role === "admin" ? "Quản trị viên" : "Khách hàng đã xác thực SĐT"}
-                  </span>
-                  <h1 className="text-lg font-black text-slate-900 mt-2">{currentUser.name}</h1>
-                  <p className="text-xs text-slate-500 mt-0.5 font-mono">{currentUser.phone}</p>
-                </div>
-
-                {successMsg && (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-medium">
-                    {successMsg}
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-emerald-50 border border-emerald-200 space-y-1.5">
+                  <div className="flex items-center gap-2 text-emerald-700 font-bold text-sm">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Đã đăng nhập thành công</span>
                   </div>
-                )}
-
-                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-left text-[11px] text-slate-600 space-y-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#d70018]" />
-                    Quyền lợi tài khoản SĐT
+                  <div className="text-xs text-slate-700">
+                    Họ tên: <b>{currentUser.name}</b>
                   </div>
-                  <p>
-                    • Tự động gắn SĐT khi thanh toán VietQR và tra cứu bảo hành điện tử e-Warranty.
-                  </p>
+                  <div className="text-xs text-slate-700">
+                    Số điện thoại: <b className="font-mono">{currentUser.phone}</b>
+                  </div>
+                  <div className="text-xs text-slate-700">
+                    Vai trò:{" "}
+                    <span className="inline-block px-2 py-0.5 rounded bg-white border border-emerald-300 font-bold text-emerald-800 text-[11px]">
+                      {currentUser.role === "admin" ? "Quản trị viên (Admin)" : "Khách hàng"}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <div className="flex flex-col gap-2">
+                  {currentUser.role === "admin" && (
+                    <Link
+                      href="/admin"
+                      className="w-full py-2.5 px-4 bg-[#101828] hover:bg-slate-800 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition"
+                    >
+                      <KeyRound className="w-4 h-4" />
+                      <span>Truy cập trang Quản trị (/admin)</span>
+                    </Link>
+                  )}
                   <Link
                     href={redirectTo}
-                    className="py-2.5 px-3 bg-[#d70018] hover:bg-[#b30014] text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 px-4 bg-[#d70018] hover:bg-[#b30014] text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition"
                   >
-                    <span>Vào cửa hàng</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>Tiếp tục mua sắm</span>
+                    <ArrowRight className="w-4 h-4" />
                   </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
                     disabled={loading}
-                    className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 disabled:opacity-60"
+                    className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Đăng xuất</span>
+                    <LogOut className="w-4 h-4" />
+                    <span>Đăng xuất tài khoản</span>
                   </button>
                 </div>
               </div>
             ) : (
               <>
-                <div className="text-center mb-6">
-                  <div className="w-12 h-12 rounded-full bg-rose-50 text-[#d70018] border border-rose-100 flex items-center justify-center mx-auto mb-3">
-                    {step === "PHONE" ? <Smartphone className="w-6 h-6" /> : <KeyRound className="w-6 h-6" />}
-                  </div>
-                  <h1 className="text-xl font-black text-slate-900">
-                    {step === "PHONE" ? "Đăng nhập bằng Số điện thoại" : "Nhập mã xác thực OTP"}
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    {step === "PHONE"
-                      ? "Nhận mã OTP 6 chữ số để đăng nhập nhanh và kích hoạt bảo hành điện tử."
-                      : `Mã OTP có hiệu lực 5 phút cho số điện thoại ${normalizedPhone}.`}
-                  </p>
+                {/* Mode Tabs */}
+                <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("LOGIN");
+                      setError(null);
+                    }}
+                    className={`py-2 text-xs font-bold rounded-md flex items-center justify-center gap-1.5 transition ${
+                      mode === "LOGIN"
+                        ? "bg-white text-[#d70018] shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>Đăng nhập</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("REGISTER");
+                      setError(null);
+                    }}
+                    className={`py-2 text-xs font-bold rounded-md flex items-center justify-center gap-1.5 transition ${
+                      mode === "REGISTER"
+                        ? "bg-white text-[#d70018] shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Đăng ký</span>
+                  </button>
                 </div>
 
                 {error && (
-                  <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs font-medium">
+                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
                     {error}
                   </div>
                 )}
 
                 {successMsg && (
-                  <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
-                    <span>{successMsg}</span>
+                  <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium">
+                    {successMsg}
                   </div>
                 )}
 
-                {demoOtp && step === "OTP" && (
-                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-900 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold">Mã OTP Demo (Chưa bật SMS thật):</span>
-                      <span className="font-mono text-base font-black tracking-widest text-blue-700">
-                        {demoOtp}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setOtp(demoOtp)}
-                      className="w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded text-[11px] transition"
-                    >
-                      Điền nhanh mã {demoOtp}
-                    </button>
-                  </div>
-                )}
-
-                {step === "PHONE" ? (
-                  <form onSubmit={handleSendSubmit} className="space-y-4">
+                {mode === "LOGIN" ? (
+                  <form onSubmit={handleLogin} className="space-y-3.5">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Số điện thoại di động <span className="text-[#d70018]">*</span>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Số điện thoại *
                       </label>
-                      <div className="relative flex items-center">
-                        <span className="absolute left-3 text-xs font-bold text-slate-500 border-r border-slate-200 pr-2.5 flex items-center gap-1">
-                          <Phone className="w-3.5 h-3.5 text-[#d70018]" />
-                          +84
-                        </span>
+                      <div className="relative">
+                        <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                           type="tel"
-                          inputMode="tel"
-                          autoComplete="tel"
                           required
                           value={phoneInput}
                           onChange={(e) => setPhoneInput(e.target.value)}
-                          placeholder="0982 175 968"
-                          className="w-full pl-20 pr-3.5 py-2.5 text-sm font-semibold rounded-lg border border-slate-300 focus:outline-none focus:border-[#d70018] focus:ring-2 focus:ring-rose-500/20"
+                          placeholder="VD: 0982175968"
+                          className="w-full h-10 pl-9 pr-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#d70018]"
                         />
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Hỗ trợ đầu số Viettel, VinaPhone, MobiFone, Vietnamobile (03, 05, 07, 08, 09).
-                      </p>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Tên hiển thị (tùy chọn)
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Mật khẩu *
                       </label>
-                      <div className="relative flex items-center">
-                        <User className="w-4 h-4 text-slate-400 absolute left-3" />
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          required
+                          value={passwordInput}
+                          onChange={(e) => setPasswordInput(e.target.value)}
+                          placeholder="Nhập mật khẩu của bạn"
+                          className="w-full h-10 pl-9 pr-10 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#d70018]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="w-full py-2.5 px-4 bg-[#d70018] hover:bg-[#b30014] disabled:opacity-60 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition"
+                    >
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+                      <span>Đăng nhập ngay</span>
+                    </button>
+
+                    <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1.5">
+                      <div className="font-bold">Tài khoản Quản trị viên (Demo Đồ án):</div>
+                      <div>
+                        SĐT: <b className="font-mono">0982175968</b> · Mật khẩu:{" "}
+                        <b className="font-mono">Admin@123</b>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={fillDemoAdmin}
+                        className="text-[#d70018] font-bold hover:underline"
+                      >
+                        Điền nhanh tài khoản Admin
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <form onSubmit={handleRegister} className="space-y-3.5">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Họ và tên *
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
+                          required
                           value={nameInput}
                           onChange={(e) => setNameInput(e.target.value)}
-                          placeholder="VD: Nguyễn Văn Minh"
-                          className="w-full pl-9 pr-3.5 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-[#d70018]"
+                          placeholder="VD: Nguyễn Văn A"
+                          className="w-full h-10 pl-9 pr-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#d70018]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Số điện thoại (dùng để đăng nhập) *
+                      </label>
+                      <div className="relative">
+                        <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="tel"
+                          required
+                          value={phoneInput}
+                          onChange={(e) => setPhoneInput(e.target.value)}
+                          placeholder="VD: 0912345678"
+                          className="w-full h-10 pl-9 pr-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#d70018]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Mật khẩu (tối thiểu 6 ký tự) *
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          required
+                          minLength={6}
+                          value={passwordInput}
+                          onChange={(e) => setPasswordInput(e.target.value)}
+                          placeholder="Nhập mật khẩu"
+                          className="w-full h-10 pl-9 pr-10 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#d70018]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Nhập lại mật khẩu *
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          required
+                          minLength={6}
+                          value={confirmPasswordInput}
+                          onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                          placeholder="Xác nhận lại mật khẩu"
+                          className="w-full h-10 pl-9 pr-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#d70018]"
                         />
                       </div>
                     </div>
@@ -401,86 +495,14 @@ export default function OtpLoginPage() {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full py-2.5 px-4 bg-[#d70018] hover:bg-[#b30014] text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-2 disabled:opacity-60 shadow-xs"
+                      className="w-full py-2.5 px-4 bg-[#d70018] hover:bg-[#b30014] disabled:opacity-60 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition"
                     >
                       {loading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Đang gửi mã OTP...</span>
-                        </>
+                        <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <>
-                          <span>Tiếp tục nhận mã OTP</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
+                        <UserPlus className="w-4 h-4" />
                       )}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleVerifySubmit} className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Nhập mã OTP 6 chữ số
-                      </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={6}
-                        autoFocus
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                        placeholder="••••••"
-                        className="w-full text-center tracking-[0.55em] text-2xl font-black py-3 rounded-lg border border-slate-300 focus:outline-none focus:border-[#d70018] focus:ring-2 focus:ring-rose-500/20"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStep("PHONE");
-                          setOtp("");
-                          setError(null);
-                          setSuccessMsg(null);
-                          setDemoOtp(null);
-                        }}
-                        className="hover:text-[#d70018] underline font-medium"
-                      >
-                        Đổi số khác ({normalizedPhone})
-                      </button>
-
-                      {countdown > 0 ? (
-                        <span className="font-mono text-[11px]">Gửi lại sau {countdown}s</span>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={loading}
-                          onClick={() => requestOtp(normalizedPhone)}
-                          className="text-[#d70018] font-bold hover:underline flex items-center gap-1 disabled:opacity-50"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                          <span>Gửi lại mã</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading || otp.length !== 6}
-                      className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-2 disabled:opacity-60 shadow-xs"
-                    >
-                      {loading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Đang xác thực...</span>
-                        </>
-                      ) : (
-                        <>
-                          <ShieldCheck className="w-4 h-4" />
-                          <span>Xác nhận & Đăng nhập</span>
-                        </>
-                      )}
+                      <span>Đăng ký tài khoản &amp; Đăng nhập</span>
                     </button>
                   </form>
                 )}

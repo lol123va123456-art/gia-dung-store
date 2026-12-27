@@ -9,12 +9,13 @@ datasource db {
 }
 
 model User {
-  id         String     @id @default(cuid())
-  phone      String     @unique
-  name       String
-  email      String?
-  address    String?
-  role       String     @default("customer")
+  id           String     @id @default(cuid())
+  phone        String     @unique
+  name         String
+  email        String?
+  address      String?
+  passwordHash String?
+  role         String     @default("customer")
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   orders     Order[]

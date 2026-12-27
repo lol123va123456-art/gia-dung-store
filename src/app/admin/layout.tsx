@@ -79,17 +79,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </p>
           ) : (
             <p className="text-xs text-slate-600 leading-relaxed">
-              Vui lòng xác thực OTP bằng số điện thoại Quản trị viên đã cấu hình trong{" "}
-              <code className="bg-slate-100 px-1.5 py-0.5 rounded">ADMIN_PHONES</code>.
+              Vui lòng đăng nhập bằng tài khoản Quản trị viên đã cấu hình trong hệ thống.
             </p>
           )}
 
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-left text-[11px] text-amber-900 space-y-1">
             <div className="font-bold">Thông tin tài khoản Admin mặc định (Demo Đồ án):</div>
             <div>
-              SĐT Quản trị: <b className="font-mono">0982175968</b> (Tăng Lê Duy Long)
+              SĐT: <b className="font-mono">0982175968</b> · Mật khẩu: <b className="font-mono">Admin@123</b>
             </div>
-            <div>Chế độ OTP hiện tại sẽ hiển thị mã test ngay trên màn hình đăng nhập.</div>
+            <div>Tài khoản: Tăng Lê Duy Long (Quản trị viên).</div>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
@@ -98,7 +97,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               className="flex-1 py-2.5 px-4 bg-[#d70018] hover:bg-[#b30014] text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition"
             >
               <KeyRound className="w-3.5 h-3.5" />
-              <span>{user ? "Đổi tài khoản Admin" : "Đăng nhập OTP Admin"}</span>
+              <span>{user ? "Đổi tài khoản Admin" : "Đăng nhập Admin"}</span>
             </Link>
             <Link
               href="/"

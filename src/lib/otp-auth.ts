@@ -297,7 +297,7 @@ export function verifyOtpChallenge(
   return { ok: true, phone };
 }
 
-function isAdminPhone(phone: string): boolean {
+export function isAdminPhone(phone: string): boolean {
   const configured = process.env.ADMIN_PHONES || "";
   if (!configured.trim()) return false;
   const admins = configured
