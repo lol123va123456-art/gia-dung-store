@@ -55,7 +55,7 @@ export default function Footer() {
             </li>
             <li>
               <Link href="/dangnhap" className="hover:text-white transition">
-                Đăng nhập OTP / Lịch sử đơn hàng
+                Đăng nhập / Đăng ký tài khoản
               </Link>
             </li>
             <li>

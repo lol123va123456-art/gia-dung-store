@@ -275,7 +275,7 @@ export default function Header({
                 className="flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition"
               >
                 <UserIcon className="w-4 h-4 text-[#d70018]" />
-                <span className="hidden sm:inline">Đăng nhập OTP</span>
+                <span className="hidden sm:inline">Đăng nhập</span>
               </Link>
             )}
 
